@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The basis of the published components (records of 2026-11-19 on):
+  `fetch_covariate_artifacts` downloads `pca_loadings`, `pca_columns`,
+  `pca_genes`, `pca_indicators` and `pca_manifest`; new module
+  `sigmutselcovs.basis` with `project_genes` (place new genes in a
+  record's components, with its missing-block indicators),
+  `fetch_component_basis` and `project_onto_components`.
 - `build_covariate_matrix` records the source block of every column
   of the full matrix in `full.attrs["column_sources"]` (the same
   sources as the column dictionary), and `combine_with_generic`

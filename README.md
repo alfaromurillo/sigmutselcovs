@@ -76,7 +76,36 @@ sigmutselcovs pca-artifact COAD --data-dir data/COAD --own-only  # the old kind
 ```
 
 or from Python, `build_combined_pca_artifact("COAD", "data/COAD",
-"data/GENERIC")` followed by `save_pca_artifact`.
+"data/GENERIC")` followed by `save_pca_artifact`. These rebuild the kind
+published on 2026-10-26, over the genes with complete covariates.
+
+**The basis, and new genes.** Since the 2026-11-19 release a record's
+`cov_matrix_pca.parquet` is the exact decomposition (full SVD) of the
+combined matrix over *every* gene, a missing value set to its column's
+mean before standardizing, and the record publishes the basis beside
+it: `pca_loadings.parquet` (components x columns), `pca_columns.parquet`
+(each column's `center`, `scale` and `pca_mean`), `pca_genes.parquet`
+(every gene, `complete`), `pca_indicators.parquet` (every gene x block,
+1 where it misses part of the block) and `pca_manifest.json`. They are
+the components sigmutsel's covariate model is fitted on: its first
+`fitted_n_components` equal this file's. To place a gene that is not in
+the record, from its raw covariates (missing columns allowed):
+
+```python
+from sigmutselcovs import project_genes
+
+scores = project_genes("COAD", rows)                 # every component
+scores = project_genes("COAD", rows, n_components=150)
+```
+
+`rows` is genes x columns of the combined matrix, named as in the two
+records' `cov_matrix_columns.csv` (the cohort's and `GENERIC`'s). A
+gene's scores are `((x - center) / scale - pca_mean) @ loadings.T`, its
+missing values 0 after standardizing; the result also holds the
+record's missing-block indicators (`miss_<block>`), which a covariate
+model fits beside the components. `fetch_covariate_artifacts(project,
+artifacts=("pca_loadings", "pca_columns", "pca_genes",
+"pca_indicators", "pca_manifest"))` downloads the files themselves.
 
 **Only some columns.** The full matrix holds thousands of columns,
 most of them per-sample expression. To read just the ones you need,
@@ -142,6 +171,7 @@ console command (`download`, `build`, `validate`, `fetch`,
 | `validate_covariates(project, data_dir)` | Run data-sanity (NaN fractions, value ranges, column counts) and biological-plausibility (expression vs. replication timing, histone-mark direction, a housekeeping-gene panel) checks; returns a DataFrame of pass/warn/fail results. |
 | `fetch_covariate_matrix(project, which="pca")` | Download a pre-built matrix from Zenodo instead of running download + build locally. Raises `CovariateArtifactsUnavailable` (a `FileNotFoundError`) with the equivalent download/build commands when nothing is published yet. |
 | `fetch_covariate_matrix(project, "full", columns=[...], blocks=[...])` | Read only some columns of the full matrix, by name or by block (`gtex`, `expression`, `replication_timing`, `atac`, `chromatin`), through HTTP range requests: a few MB instead of the whole ~0.5-1 GB file. |
+| `project_genes(project, rows, *, n_components=None)` | Place genes in a record's published components (releases of 2026-11-19 on): scores from the published loadings, centres and scales, plus the record's missing-block indicators. `fetch_component_basis` downloads the basis once; `project_onto_components` is the same computation on basis tables already in hand. |
 | `check_updates()` | Compare each external source (GTEx, GDC, ENCODE, Roadmap, GEO) against its last-known state; run every few months to catch upstream data releases. |
 
 `load_registry()` / `available_projects()` / `get_project(code)`

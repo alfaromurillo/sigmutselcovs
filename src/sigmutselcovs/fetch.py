@@ -15,6 +15,17 @@ Files published in each project's Zenodo record:
     cov_matrix_simple.csv
     cov_matrix_tcga.csv
     cov_matrix_columns.csv
+    pca_manifest.json
+
+and, since the release of 2026-11-19, the basis of the published
+components (:mod:`sigmutselcovs.basis` places new genes in them):
+
+    pca_loadings.parquet     components x columns
+    pca_columns.parquet      each column's center, scale and pca_mean
+    pca_genes.parquet        every gene, whether all its covariates
+                             were observed
+    pca_indicators.parquet   every gene x block, 1 where it misses
+                             (part of) the block
 
 Record ids per project live in ``data/zenodo.json`` (``records``,
 mapping PROJECT -> Zenodo record id; a new version of a record gets
@@ -49,6 +60,14 @@ _ARTIFACTS = (
     "cov_matrix_tcga",
     "cov_matrix_columns",
     "build_manifest",
+    # The basis of the published components (records of 2026-11-19 on;
+    # sigmutselcovs.basis): loadings, column centres and scales, genes,
+    # missing-block indicators and how the decomposition was computed.
+    "pca_loadings",
+    "pca_columns",
+    "pca_genes",
+    "pca_indicators",
+    "pca_manifest",
 )
 _FILENAMES = {
     "cov_matrix_pca": "cov_matrix_pca.parquet",
@@ -57,6 +76,11 @@ _FILENAMES = {
     "cov_matrix_tcga": "cov_matrix_tcga.csv",
     "cov_matrix_columns": "cov_matrix_columns.csv",
     "build_manifest": "build_manifest.json",
+    "pca_loadings": "pca_loadings.parquet",
+    "pca_columns": "pca_columns.parquet",
+    "pca_genes": "pca_genes.parquet",
+    "pca_indicators": "pca_indicators.parquet",
+    "pca_manifest": "pca_manifest.json",
 }
 
 
