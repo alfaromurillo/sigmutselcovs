@@ -72,7 +72,24 @@ _SOURCES = (
 
 
 class CovariateMatrices(NamedTuple):
-    """The three covariate matrices; unpacks as the historical 3-tuple."""
+    """The three covariate matrices; unpacks as the historical 3-tuple.
+
+    Attributes
+    ----------
+    full : pandas.DataFrame
+        Every column (genes x covariates), with ``attrs`` recording
+        each column's source.
+    simple : pandas.DataFrame
+        One representative column per source.
+    tcga : pandas.DataFrame
+        The TCGA-derived columns only (expression, ATAC-seq).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_covariate_matrix
+    >>> matrices = build_covariate_matrix("HNSC", "hnsc_data")
+    >>> full, simple, tcga = matrices      # or matrices.full, ...
+    """
 
     full: pd.DataFrame
     simple: pd.DataFrame
@@ -118,6 +135,30 @@ def combine_with_generic(
     name, so it holds whatever windows and transforms each side
     uses. Only columns of track sources are matched; with no recorded
     ``column_sources`` every column is a candidate.
+
+    Parameters
+    ----------
+    cov_matrix_full : pandas.DataFrame
+        The cohort's full matrix (genes x columns).
+    generic_matrix : pandas.DataFrame
+        The pool's full matrix.
+    drop_own_tracks : bool, default False
+        Also leave out the pool's columns of chromatin tracks the
+        cohort already has (what the published combined matrix does).
+
+    Returns
+    -------
+    pandas.DataFrame
+        The outer join, the cohort's columns first; ``attrs`` carry
+        both matrices' ``column_sources``.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_covariate_matrix
+    >>> from sigmutselcovs import combine_with_generic
+    >>> own = build_covariate_matrix("HNSC", "hnsc_data").full
+    >>> pool = build_covariate_matrix("GENERIC", "generic_data").full
+    >>> combined = combine_with_generic(own, pool, drop_own_tracks=True)
     """
     generic_sources = dict(
         generic_matrix.attrs.get("column_sources", {})
@@ -214,6 +255,12 @@ def build_combined_matrix(
         Gene-indexed; ``attrs["column_sources"]`` records every
         column's source, and ``attrs["combined_from"]`` the column
         counts of the two inputs and of the pool columns dropped.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_combined_matrix
+    >>> combined = build_combined_matrix("HNSC", "hnsc_data", "generic_data")
+    >>> combined.attrs["combined_from"]
     """
     own = build_covariate_matrix(
         project, data_dir, **build_kwargs
@@ -264,11 +311,34 @@ def covariate_column_blocks(matrix: pd.DataFrame) -> pd.Series:
     sources by `SOURCE_BLOCKS`. A column with no recorded source is
     ``"other"``.
 
+    Parameters
+    ----------
+    matrix : pandas.DataFrame
+        A ``full`` matrix as :func:`build_covariate_matrix` (or
+        :func:`combine_with_generic`) returns it, with its ``attrs``.
+
+    Returns
+    -------
+    pandas.Series
+        Column -> block (``gtex``, ``expression``,
+        ``replication_timing``, ``atac``, ``chromatin``, ``other``).
+
     Raises
     ------
     ValueError
         If ``matrix`` carries no ``column_sources`` -- e.g. it was read
         back from a parquet cache, which does not keep ``attrs``.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_covariate_matrix
+    >>> from sigmutselcovs import covariate_column_blocks
+    >>> full = build_covariate_matrix("HNSC", "hnsc_data").full
+    >>> covariate_column_blocks(full).value_counts()
+
+    A matrix fetched from Zenodo has no ``attrs``: its blocks come
+    from the record's column dictionary instead
+    (``fetch_component_basis(project)["column_blocks"]``).
     """
     sources = matrix.attrs.get("column_sources")
     if sources is None:
@@ -1091,6 +1161,16 @@ def build_covariate_matrix(
     CovariateMatrices, or (CovariateMatrices, reports) when
     ``return_reports`` — a NamedTuple that unpacks as the historical
     ``(cov_matrix_full, cov_matrix_simple, cov_matrix_tcga)``.
+
+    Examples
+    --------
+    After :func:`download_covariates` for the project:
+
+    >>> from sigmutselcovs import build_covariate_matrix
+    >>> full, simple, tcga = build_covariate_matrix(
+    ...     "HNSC", "hnsc_data", cache_matrices=True)
+    >>> full.attrs["column_sources"]["mrt"]
+    'mrt'
     """
     spec = get_project(project, registry_path)
     if chromatin_windows is not None:

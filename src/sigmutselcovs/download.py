@@ -518,7 +518,21 @@ def download_tcga_atac(
 
 @dataclass
 class DownloadReport:
-    """Per-source outcome of a download_covariates run."""
+    """Per-source outcome of a download_covariates run.
+
+    Attributes
+    ----------
+    project : str
+        The study code.
+    sources : dict
+        Source name -> ``{"status": ..., **details}``.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import download_covariates
+    >>> report = download_covariates("HNSC", "hnsc_data", dry_run=True)
+    >>> print(report.summary())
+    """
 
     project: str
     sources: dict[str, dict] = field(default_factory=dict)
@@ -563,14 +577,37 @@ def download_covariates(
         `ProjectPaths`.
     which : tuple[str, ...]
         Sources to fetch, any of gexp, repliseq, roadmap, atac,
-        encode_chromatin.
-    dry_run : bool
+        encode_chromatin (default all five). A source the project has
+        no entry for is skipped.
+    registry_path : str or Path, optional
+        A registry file; default the packaged ``data/projects.json``.
+    force : bool, default False
+        Download again files that are already present.
+    dry_run : bool, default False
         Only report what would be fetched.
+    session : requests.Session, optional
+        Reused for every request.
+
+    Returns
+    -------
+    DownloadReport
+        Per source, its status and details;
+        ``print(report.summary())`` for a table.
 
     Notes
     -----
     MAF files are not covariates and stay with
-    ``sigmutsel.download_tcga_data``.
+    ``sigmutsel.download_tcga_data``. Downloads are idempotent and
+    resumable (``.part`` files survive an interruption). The raw
+    tracks of one cohort run to tens of GB; most users fetch the
+    published matrices instead (:func:`fetch_covariate_matrix`).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import download_covariates
+    >>> report = download_covariates("HNSC", "hnsc_data", dry_run=True)
+    >>> print(report.summary())
+    >>> download_covariates("HNSC", "hnsc_data", which=("repliseq",))
     """
     unknown = set(which) - set(_WHICH)
     if unknown:

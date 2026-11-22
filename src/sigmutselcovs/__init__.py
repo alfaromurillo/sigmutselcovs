@@ -19,7 +19,7 @@ except Exception:  # noqa: BLE001 - version is informational only
     __version__ = "unknown"
 
 # Lazy exports (PEP 562): keep `import sigmutselcovs` light — the
-# builder pulls in pyBigWig and (via sigmutsel defaults) pymc.
+# builder pulls in pyBigWig.
 _LAZY = {
     "build_covariate_matrix": "builder",
     "CovariateMatrices": "builder",

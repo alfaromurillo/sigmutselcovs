@@ -198,7 +198,36 @@ def get_deposition(
     session: requests.Session | None = None,
     timeout: int = 30,
 ) -> dict:
-    """Fetch a deposition's current state (metadata, files, bucket URL)."""
+    """Fetch a deposition's current state (metadata, files, bucket URL).
+
+    Parameters
+    ----------
+    deposit_id : int | str
+        The Zenodo deposition id.
+    token : str
+        Zenodo personal access token (``deposit:write`` and
+        ``deposit:actions`` scopes); never write it to a file in the
+        repository.
+    api_url : str
+        The depositions endpoint (Zenodo's, or its sandbox's).
+    session : requests.Session, optional
+        Reused for every request.
+    timeout : int
+        Seconds per request.
+
+    Returns
+    -------
+    dict
+        Zenodo's deposition JSON: ``metadata``, ``files`` (name, size,
+        checksum), ``links`` (``bucket`` for uploads), ``state``.
+
+    Examples
+    --------
+    >>> import os
+    >>> from sigmutselcovs import get_deposition
+    >>> dep = get_deposition(1234567, os.environ["ZENODO_TOKEN"])
+    >>> [(f["filename"], f["checksum"]) for f in dep["files"]]
+    """
     session = session or requests.Session()
     response = session.get(
         f"{api_url}/{deposit_id}",
@@ -234,6 +263,8 @@ def upload_artifact_files(
         Zenodo personal access token with ``deposit:write`` scope.
     filenames : tuple[str, ...]
         Which artifact filenames to look for and upload.
+    api_url, session, timeout
+        As in :func:`get_deposition`.
 
     Returns
     -------
@@ -241,6 +272,14 @@ def upload_artifact_files(
         Filename -> {"size": int, "checksum": str} for each file
         actually uploaded. Filenames not found in ``matrices_dir``
         are logged and skipped, not raised.
+
+    Examples
+    --------
+    >>> import os
+    >>> from sigmutselcovs import upload_artifact_files
+    >>> uploaded = upload_artifact_files(
+    ...     1234567, "hnsc_data/covariate_matrices",
+    ...     os.environ["ZENODO_TOKEN"])
     """
     session = session or requests.Session()
     deposition = get_deposition(
@@ -346,6 +385,33 @@ def publish_deposition(
     via :func:`get_deposition`'s file listing/checksums). A published
     Zenodo record cannot be unpublished, only superseded by a new
     version.
+
+    Parameters
+    ----------
+    deposit_id : int | str
+        The draft deposition's id.
+    token : str
+        Zenodo personal access token (``deposit:write`` and
+        ``deposit:actions`` scopes); never write it to a file in the
+        repository.
+    api_url : str
+        The depositions endpoint (Zenodo's, or its sandbox's).
+    session : requests.Session, optional
+        Reused for every request.
+    timeout : int
+        Seconds per request.
+
+    Returns
+    -------
+    dict
+        The published record's JSON (its ``doi`` and ``links``).
+
+    Examples
+    --------
+    >>> import os
+    >>> from sigmutselcovs import publish_deposition
+    >>> record = publish_deposition(1234567, os.environ["ZENODO_TOKEN"])
+    >>> record["doi"]
     """
     session = session or requests.Session()
     response = session.post(

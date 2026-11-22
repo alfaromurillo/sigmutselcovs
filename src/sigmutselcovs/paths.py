@@ -61,6 +61,24 @@ def bigwig_files(directory: str | Path) -> list[Path]:
     The order (pattern list, then sorted within each pattern) is the
     one the historical COAD pipeline used, and covariate column order
     depends on it — do not change.
+
+    Parameters
+    ----------
+    directory : str or Path
+        A directory of downloaded tracks (e.g. a project's
+        ``chromatin/roadmap/``).
+
+    Returns
+    -------
+    list of Path
+        The bigWig files, in that order; empty if the directory does
+        not exist.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import bigwig_files, project_paths
+    >>> paths = project_paths("hnsc_data")
+    >>> tracks = bigwig_files(paths.root / "chromatin" / "roadmap")
     """
     directory = Path(directory)
     if not directory.exists():
@@ -91,7 +109,20 @@ def peak_files(
 
 @dataclass(frozen=True, slots=True)
 class ProjectPaths:
-    """Standard locations inside a project data directory."""
+    """Standard locations inside a project data directory.
+
+    Each property is one directory or file of the layout the
+    downloaders write and the builders read (``gexp_dir``,
+    ``rt_dir``, ``matrices_dir``, ...); build it with
+    :func:`project_paths`.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import project_paths
+    >>> paths = project_paths("hnsc_data")
+    >>> paths.rt_dir.relative_to(paths.root)
+    PosixPath('replication_timing')
+    """
 
     root: Path
 
@@ -250,5 +281,23 @@ class ProjectPaths:
 
 
 def project_paths(data_dir: str | Path) -> ProjectPaths:
-    """Return the standard layout for a project data directory."""
+    """Return the standard layout for a project data directory.
+
+    Parameters
+    ----------
+    data_dir : str or Path
+        The project's data directory (need not exist yet).
+
+    Returns
+    -------
+    ProjectPaths
+        Every location the downloaders and builders use inside it.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import project_paths
+    >>> paths = project_paths("hnsc_data")
+    >>> paths.root.name
+    'hnsc_data'
+    """
     return ProjectPaths(root=Path(data_dir).expanduser().resolve())

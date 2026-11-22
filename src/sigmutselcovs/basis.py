@@ -66,6 +66,16 @@ def project_onto_components(
     -------
     pandas.DataFrame
         ``rows``' index x (the components, then the indicators).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fetch_component_basis
+    >>> from sigmutselcovs import project_onto_components
+    >>> basis = fetch_component_basis("HNSC")
+    >>> scores = project_onto_components(
+    ...     rows, basis["loadings"].iloc[:300], basis["columns"],
+    ...     column_blocks=basis["column_blocks"],
+    ...     indicator_columns=basis["manifest"]["indicator_columns"])
     """
     names = list(loadings.columns)
     table = columns.reindex(names)
@@ -127,6 +137,22 @@ def fetch_component_basis(
     dictionaries of the record and of the GENERIC pool's record, which
     give each column of the joined matrix its block.
 
+    Parameters
+    ----------
+    project : str
+        The record's study code, e.g. ``"HNSC"``.
+    generic : str, default "GENERIC"
+        The record of the pool joined into the project's matrix.
+    dest : str or Path, optional
+        Where to keep the files (``<dest>/`` for the project's,
+        ``<dest>/GENERIC/`` for the pool's dictionary); default the
+        cache of :func:`fetch_covariate_artifacts`.
+    force : bool, default False
+        Download again files already present.
+    **kwargs
+        Passed to :func:`fetch_covariate_artifacts` (``config``,
+        ``session``).
+
     Returns
     -------
     dict
@@ -137,6 +163,15 @@ def fetch_component_basis(
     ------
     CovariateArtifactsUnavailable
         If the record predates the release of 2026-11-19 (no basis).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fetch_component_basis
+    >>> basis = fetch_component_basis("HNSC")
+    >>> basis["loadings"].shape
+    (1258, 5109)
+    >>> basis["manifest"]["fitted_n_components"]
+    300
     """
     from .fetch import fetch_covariate_artifacts
 
@@ -203,6 +238,18 @@ def project_genes(
     -------
     pandas.DataFrame
         Genes x (components, then the record's missing-block indicators).
+
+    Examples
+    --------
+    A gene's replication-timing columns only; the other columns are
+    missing, and so treated as the record treats missing values:
+
+    >>> from sigmutselcovs import fetch_covariate_matrix, project_genes
+    >>> rt = fetch_covariate_matrix(
+    ...     "HNSC", "full", blocks=["replication_timing"])
+    >>> scores = project_genes("HNSC", rt.loc[["ENSG00000133703"]],
+    ...                        n_components=300)
+    >>> scores.filter(like="miss_")
     """
     basis = (
         basis

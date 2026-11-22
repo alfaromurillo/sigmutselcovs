@@ -85,7 +85,21 @@ _FILENAMES = {
 
 
 class CovariateArtifactsUnavailable(FileNotFoundError):
-    """Raised when pre-built covariates are not (yet) published."""
+    """Raised when pre-built covariates are not (yet) published.
+
+    A subclass of ``FileNotFoundError``; its message names the
+    ``sigmutselcovs download`` and ``build`` commands that make the
+    matrix locally.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import CovariateArtifactsUnavailable
+    >>> from sigmutselcovs import fetch_covariate_matrix
+    >>> try:
+    ...     pcs = fetch_covariate_matrix("ESCA-ESCC")
+    ... except CovariateArtifactsUnavailable as err:
+    ...     print(err)
+    """
 
 
 def _cache_dir() -> Path:
@@ -163,21 +177,52 @@ def fetch_covariate_artifacts(
 ) -> dict[str, Path]:
     """Download published artifacts for a project.
 
+    A file already in ``dest`` with the record's size is not
+    downloaded again; a downloaded file is checked against the
+    record's MD5.
+
     Parameters
     ----------
+    project : str
+        Study code of a published record (``"HNSC"``, ``"GENERIC"``,
+        ...; any case).
     artifacts : tuple[str, ...]
         Any of cov_matrix_pca, cov_matrix_full, cov_matrix_simple,
-        cov_matrix_tcga, cov_matrix_columns, build_manifest.
+        cov_matrix_tcga, cov_matrix_columns, build_manifest, and
+        (records of 2026-11-19 on) the basis of the components:
+        pca_loadings, pca_columns, pca_genes, pca_indicators,
+        pca_manifest.
     dest : str | Path | None
         Where to put the files; defaults to
         ``$XDG_CACHE_HOME/sigmutselcovs/<PROJECT>/<layout_version>/``.
         Pass a project data dir's ``covariate_matrices/`` to make a
         fetch and a local build interchangeable.
+    force : bool, default False
+        Download again even a file already present.
+    config : dict, optional
+        The record table (:func:`load_zenodo_config`); default the
+        packaged ``data/zenodo.json``.
+    session : requests.Session, optional
+        Reused for every request.
 
     Returns
     -------
     dict[str, Path]
         Artifact name -> local path.
+
+    Raises
+    ------
+    CovariateArtifactsUnavailable
+        If the project has no published record, or the record lacks
+        an artifact asked for.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fetch_covariate_artifacts
+    >>> paths = fetch_covariate_artifacts(
+    ...     "HNSC", artifacts=("pca_indicators", "pca_manifest"))
+    >>> sorted(paths)
+    ['pca_indicators', 'pca_manifest']
     """
     unknown = set(artifacts) - set(_ARTIFACTS)
     if unknown:
@@ -410,8 +455,13 @@ def fetch_covariate_matrix(
 
     Parameters
     ----------
+    project : str
+        Study code of a published record (``"HNSC"``, ``"GENERIC"``,
+        ...; any case).
     which : str
-        'pca' (default, a few MB), 'full', 'simple', or 'tcga'.
+        'pca' (default: the principal components, a few hundred MB
+        for a cohort of the 2026-11-19 release), 'full', 'simple', or
+        'tcga'.
     columns : sequence of str, optional
         Named columns of the full matrix to read, with ``which='full'``.
         Only those columns' bytes (plus the parquet footer) are
@@ -424,6 +474,35 @@ def fetch_covariate_matrix(
         ``["chromatin", "atac"]``, resolved through each column's
         recorded source (`builder.SOURCE_BLOCKS`; ``"other"`` for a
         column with none). Combines with ``columns``.
+    dest, force
+        As in :func:`fetch_covariate_artifacts` (whole files only).
+    **kwargs
+        Passed to :func:`fetch_covariate_artifacts` (``config``,
+        ``session``).
+
+    Returns
+    -------
+    pandas.DataFrame
+        Genes (Ensembl id, version stripped) x columns.
+
+    Raises
+    ------
+    CovariateArtifactsUnavailable
+        If the project has no published record.
+    ValueError
+        If a name in ``columns`` or ``blocks`` is not in the record
+        (the message lists the closest names).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fetch_covariate_matrix
+    >>> pcs = fetch_covariate_matrix("HNSC")
+    >>> pcs.shape
+    (19155, 1258)
+    >>> rt = fetch_covariate_matrix(
+    ...     "HNSC", "full", blocks=["replication_timing"])
+    >>> list(rt.columns[:2])
+    ['mrt', 'clr_rt_s1']
     """
     if columns is not None or blocks is not None:
         if which != "full":

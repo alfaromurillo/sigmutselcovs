@@ -120,6 +120,13 @@ def check_updates(
         Columns: source, status (ok|changed|unknown|unreachable),
         current, known, notes.  ``unknown`` means there was no
         recorded state yet (first run).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import check_updates, print_update_report
+    >>> report = check_updates()
+    >>> report[report.status == "changed"]
+    >>> print_update_report(report)
     """
     sources_path = (
         Path(sources_path)
@@ -198,7 +205,22 @@ def check_updates(
 
 
 def print_update_report(frame: pd.DataFrame) -> None:
-    """Print the update report in a compact form."""
+    """Print the update report in a compact form.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        A :func:`check_updates` result.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> from sigmutselcovs import check_updates, print_update_report
+    >>> print_update_report(check_updates())
+    """
     for _, row in frame.iterrows():
         print(f"[{row['status']:11s}] {row['source']}")
         if row["status"] == "changed":

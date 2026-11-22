@@ -76,6 +76,16 @@ def check_variance(
             True if near-constant by CV or dominance (but not constant).
         ``drop``
             True if the column should be removed (constant or near-constant).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import check_variance
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> check_variance(df)["drop"].to_dict()
+    {'expr': False, 'const': True}
     """
     cols = (
         columns
@@ -160,6 +170,17 @@ def fix_variance(
         Copy of *df* with flagged columns removed.
     report : pd.DataFrame
         Full output of :func:`check_variance`.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fix_variance
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> fixed, report = fix_variance(df)
+    >>> list(fixed.columns)
+    ['expr']
     """
     report = check_variance(
         df,
@@ -230,6 +251,16 @@ def check_skewness(
         ``pseudo_count``
             ``c`` in ``log(c + x)``.  Zero means plain ``log(x)``
             (no zeros present).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import check_skewness
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> check_skewness(df, columns=["expr"])["apply_log"].to_dict()
+    {'expr': True}
     """
     from scipy.stats import skew as _skew
 
@@ -339,6 +370,17 @@ def fix_skewness(
         ``.attrs["applied"]`` maps each transformed column to the
         list of pseudo-counts used, one per ``log(c + x)`` pass
         (columns transformed twice have two entries).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fix_skewness
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> fixed, report = fix_skewness(df, columns=["expr"])
+    >>> report.attrs["applied"]  # each column's log pseudo-counts
+    {'expr': [0.0]}
     """
     import warnings
 
@@ -420,6 +462,14 @@ def check_missingness(
             Fraction of entries that are NaN.
         ``flag``
             True if ``pct_missing > missing_threshold``.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> from sigmutselcovs import check_missingness
+    >>> df = pd.DataFrame({"a": [1.0, np.nan, np.nan], "b": [1.0, 2.0, 3.0]})
+    >>> check_missingness(df)["flag"].to_dict()
+    {'a': True, 'b': False}
     """
     cols = columns if columns is not None else df.columns.tolist()
     n_rows = len(df)
@@ -480,6 +530,15 @@ def check_collinearity(
             Pearson r between the pair.
 
         Empty DataFrame if no pairs exceed the threshold.
+
+    Examples
+    --------
+    >>> import numpy as np, pandas as pd
+    >>> from sigmutselcovs import check_collinearity
+    >>> x = np.arange(100.0)
+    >>> df = pd.DataFrame({"a": x, "b": 2 * x + 1, "c": np.sin(x)})
+    >>> check_collinearity(df)[["col_a", "col_b"]].values.tolist()
+    [['a', 'b']]
     """
     cols = (
         columns
@@ -542,6 +601,17 @@ def check_all(
     dict[str, pd.DataFrame]
         Keys: ``"variance"``, ``"skewness"``, ``"missingness"``,
         ``"collinearity"``.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import check_all
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> reports = check_all(df)
+    >>> sorted(reports)
+    ['collinearity', 'missingness', 'skewness', 'variance']
     """
     return {
         "variance": check_variance(
@@ -605,6 +675,17 @@ def fix_all(
         Cleaned covariate matrix.
     reports : dict[str, pd.DataFrame]
         ``"variance"`` and ``"skewness"`` reports from each fix step.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import fix_all
+    >>> import numpy as np, pandas as pd
+    >>> rng = np.random.default_rng(0)
+    >>> df = pd.DataFrame({"expr": rng.lognormal(0, 2, 500),
+    ...                    "const": np.ones(500)})
+    >>> fixed, reports = fix_all(df)
+    >>> list(fixed.columns)
+    ['expr']
     """
     fixed, var_report = fix_variance(
         df,

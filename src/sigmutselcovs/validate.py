@@ -646,6 +646,14 @@ def validate_covariates(
     pd.DataFrame
         One row per check: check, scope, status (pass|warn|fail),
         value, threshold, note.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import print_validation_report
+    >>> from sigmutselcovs import validate_covariates
+    >>> report = validate_covariates("HNSC", "hnsc_data")
+    >>> print_validation_report(report)
+    >>> report[report.status != "pass"]
     """
     spec = get_project(project, registry_path)
     if cov_matrix_raw is None:
@@ -738,7 +746,23 @@ def validate_covariates(
 
 
 def print_validation_report(frame: pd.DataFrame) -> None:
-    """Print the validation report in a compact fixed-width form."""
+    """Print the validation report in a compact fixed-width form.
+
+    Parameters
+    ----------
+    frame : pandas.DataFrame
+        A :func:`validate_covariates` result.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> from sigmutselcovs import print_validation_report
+    >>> from sigmutselcovs import validate_covariates
+    >>> print_validation_report(validate_covariates("HNSC", "hnsc_data"))
+    """
     for _, row in frame.iterrows():
         symbol = {"pass": "ok", "warn": "WARN", "fail": "FAIL"}[
             row["status"]

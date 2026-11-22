@@ -294,6 +294,14 @@ class ProjectSpec:
     own spec -- e.g. GENERIC's native-Roadmap DNase and ENCODE's
     83 DNase tracks must collapse into *one* shared ``dnase_body``
     column, not two separately-collapsed ones that would collide.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import get_project
+    >>> spec = get_project("HNSC")
+    >>> spec.code, spec.gtex.representative_column
+    ('HNSC', 'gtex_esophagus_mucosa')
+    >>> print(spec.description)  # which tissues and why, per source
     """
 
     code: str
@@ -541,6 +549,13 @@ def load_registry(
     -------
     dict[str, ProjectSpec]
         Study code -> project specification.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import load_registry
+    >>> registry = load_registry()
+    >>> registry["HNSC"].repliseq is not None
+    True
     """
     path = (
         Path(path) if path is not None else location_projects_registry
@@ -586,7 +601,24 @@ def load_registry(
 
 
 def available_projects(path: str | Path | None = None) -> list[str]:
-    """Return the study codes available in the registry, sorted."""
+    """Return the study codes available in the registry, sorted.
+
+    Parameters
+    ----------
+    path : str or Path, optional
+        A registry file; default the packaged ``data/projects.json``.
+
+    Returns
+    -------
+    list of str
+        The registered study codes (TCGA codes and ``GENERIC``).
+
+    Examples
+    --------
+    >>> from sigmutselcovs import available_projects
+    >>> "HNSC" in available_projects()
+    True
+    """
     return sorted(load_registry(path))
 
 
@@ -595,8 +627,32 @@ def get_project(
 ) -> ProjectSpec:
     """Return the spec for one study code.
 
-    Raises ValueError (not KeyError) for unknown codes, listing the
-    available ones.
+    Parameters
+    ----------
+    code : str
+        Study code, any case (``"hnsc"`` is ``"HNSC"``).
+    path : str or Path, optional
+        A registry file; default the packaged ``data/projects.json``.
+
+    Returns
+    -------
+    ProjectSpec
+        The project's sources: GTEx tissue, TCGA expression and
+        ATAC-seq, Roadmap epigenomes, replication timing, ENCODE
+        chromatin.
+
+    Raises
+    ------
+    ValueError
+        For an unknown code (not KeyError), listing the available
+        ones.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import get_project
+    >>> spec = get_project("HNSC")
+    >>> spec.gtex.representative_column
+    'gtex_esophagus_mucosa'
     """
     registry = load_registry(path)
     code_up = code.upper()

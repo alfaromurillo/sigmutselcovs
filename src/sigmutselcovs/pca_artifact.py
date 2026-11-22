@@ -83,6 +83,15 @@ def build_pca_artifact(
     ------
     ValueError
         If ``variance_threshold`` is not in (0, 1).
+
+    Examples
+    --------
+    Needs sigmutsel installed.
+
+    >>> from sigmutselcovs import build_covariate_matrix, build_pca_artifact
+    >>> full = build_covariate_matrix("HNSC", "hnsc_data").full
+    >>> scores = build_pca_artifact(full, variance_threshold=0.99)
+    >>> scores.attrs["n_components_selected"]
     """
     if not 0 < variance_threshold < 1:
         raise ValueError(
@@ -139,9 +148,35 @@ def build_combined_pca_artifact(
     fitted on. Its leading components are that model's, up to the set
     of genes the PCA sees.
 
-    ``build_kwargs`` go to both matrix builds; ``pca_kwargs`` to
-    :func:`build_pca_artifact`. The result's ``attrs`` add ``matrix``
-    (``"combined"``) and ``combined_from`` (column counts).
+    Parameters
+    ----------
+    project : str
+        The cohort's study code.
+    data_dir, generic_dir : str or Path
+        The cohort's and the ``GENERIC`` pool's data directories, both
+        downloaded (:func:`download_covariates`).
+    variance_threshold : float, default 0.99
+        Keep components up to this cumulative explained variance.
+    build_kwargs : dict, optional
+        Passed to both matrix builds (:func:`build_covariate_matrix`).
+    **pca_kwargs
+        Passed to :func:`build_pca_artifact`.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Genes x components. Its ``attrs`` add ``matrix``
+        (``"combined"``) and ``combined_from`` (column counts) to
+        :func:`build_pca_artifact`'s.
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_combined_pca_artifact
+    >>> from sigmutselcovs import project_paths, save_pca_artifact
+    >>> scores = build_combined_pca_artifact(
+    ...     "HNSC", "hnsc_data", "generic_data")
+    >>> save_pca_artifact(scores, project_paths("hnsc_data"),
+    ...                   project="HNSC")
     """
     from .builder import build_combined_matrix
 
@@ -172,6 +207,29 @@ def save_pca_artifact(
     ``<data_dir>/covariate_matrices/`` (``cov_matrix_pca.parquet`` +
     ``pca_manifest.json``), matching the file-naming convention used
     by ``build_covariate_matrix``'s own cached outputs.
+
+    Parameters
+    ----------
+    scores : pandas.DataFrame
+        A :func:`build_pca_artifact` (or
+        :func:`build_combined_pca_artifact`) result, with its
+        ``attrs``.
+    paths : ProjectPaths
+        The project's layout (:func:`project_paths`).
+    project : str
+        The study code, recorded in the manifest.
+
+    Returns
+    -------
+    None
+
+    Examples
+    --------
+    >>> from sigmutselcovs import build_pca_artifact, project_paths
+    >>> from sigmutselcovs import save_pca_artifact
+    >>> scores = build_pca_artifact(full)
+    >>> save_pca_artifact(scores, project_paths("hnsc_data"),
+    ...                   project="HNSC")
     """
     paths.matrices_dir.mkdir(parents=True, exist_ok=True)
     # .attrs (e.g. explained_variance_ratio, an ndarray) isn't
