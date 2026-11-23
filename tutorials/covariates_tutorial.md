@@ -23,8 +23,8 @@ to:
 5. use them as covariates in **dNdScv** (R), with the three ways that
    can go silently wrong.
 
-**Prerequisites.** Python 3.12 with `pip install sigmutselcovs`
-(or `pip install git+https://github.com/alfaromurillo/sigmutselcovs`),
+**Prerequisites.** Python 3.12 with
+`pip install git+https://github.com/alfaromurillo/sigmutselcovs`,
 about 1 GB of disk, an internet connection. Part 5 also needs R
 (4.3 or later) with `dndscv` installed
 (`remotes::install_github("im3sanger/dndscv")`). No prior
