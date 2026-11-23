@@ -26,6 +26,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it equals the covariate model's under `incomplete="impute"` (tested).
   `pca-artifact` and `build_pca_artifact` keep building the
   complete-gene kind of 2026-10-26.
+- A tutorial, `tutorials/covariates_tutorial.py` (rendered as
+  `tutorials/covariates_tutorial.md`): fetching a cohort's components
+  and basis from Zenodo, what the columns are, `project_genes`, using
+  the components in sigmutsel, and as covariates in dNdScv
+  (`tutorials/dndscv_with_sigmutselcovs.R`), with the gene-name, the
+  `maxcovs` and the silently-dropped-covariates pitfalls.
+- Every exported name documents its parameters, its return value and
+  an example (`tests/test_api_docs.py`); the covariate checks'
+  examples run as doctests.
 - The basis of the published components (records of 2026-11-19 on):
   `fetch_covariate_artifacts` downloads `pca_loadings`, `pca_columns`,
   `pca_genes`, `pca_indicators` and `pca_manifest`; new module

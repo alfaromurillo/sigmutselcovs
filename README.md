@@ -26,9 +26,24 @@ and downloads the source data needed to build them.
 - **Fetches**: pre-built matrices can be pulled from Zenodo instead
   of rebuilding from ~10s of GB of raw tracks.
 
+## Start here: the tutorial
+
+**[tutorials/covariates_tutorial.md](tutorials/covariates_tutorial.md)**
+fetches a cohort's covariate components from Zenodo, explains what the
+columns are, places a new gene in the published components, and uses
+them as covariates in sigmutsel and in **dNdScv** (R), with the three
+ways custom covariates go silently wrong in dNdScv. About 15 minutes;
+its source, `tutorials/covariates_tutorial.py`, runs as a script or a
+notebook, and `tutorials/dndscv_with_sigmutselcovs.R` is its R part.
+[TUTORIAL.md](TUTORIAL.md) covers building a matrix from raw data.
+
 ## Installation
 
-### From source (development)
+```bash
+pip install git+https://github.com/alfaromurillo/sigmutselcovs.git
+```
+
+or from source, for development:
 
 ```bash
 git clone https://github.com/alfaromurillo/sigmutselcovs.git
@@ -211,6 +226,9 @@ console command (`download`, `build`, `validate`, `fetch`,
 | `build_component_basis(matrix, *, genes=None, min_components=None)` | The published kind of decomposition (releases of 2026-11-19 on): the exact PCA over every gene, missing values mean-imputed, with loadings, centres, scales, genes and missing-block indicators. `build_combined_component_basis` builds it from a cohort's data, `save_component_basis` / `load_component_basis` write and read the record's files; the command is `sigmutselcovs pca-basis`. |
 | `project_genes(project, rows, *, n_components=None)` | Place genes in a record's published components (releases of 2026-11-19 on): scores from the published loadings, centres and scales, plus the record's missing-block indicators. `fetch_component_basis` downloads the basis once; `project_onto_components` is the same computation on basis tables already in hand. |
 | `check_updates()` | Compare each external source (GTEx, GDC, ENCODE, Roadmap, GEO) against its last-known state; run every few months to catch upstream data releases. |
+
+[docs/api.md](docs/api.md) has every exported name in full, generated
+from the code (signatures, defaults, parameters, an example each).
 
 `load_registry()` / `available_projects()` / `get_project(code)`
 inspect the per-cohort source registry (`data/projects.json`)
