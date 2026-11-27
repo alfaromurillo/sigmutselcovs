@@ -14,6 +14,11 @@ Subcommands:
 - ``fetch <PROJECT> [--which pca] [--columns ...] [--blocks ...]
   [--out FILE]`` — download pre-built matrices from Zenodo, or only
   some columns of the full one
+- ``pca-basis <PROJECT> --data-dir DIR --generic-dir DIR [--genes
+  FILE] [--min-components N] [--out DIR]`` — build the published
+  decomposition with its basis (releases of 2026-11-19 on)
+- ``pca-artifact <PROJECT> --data-dir DIR --generic-dir DIR`` — build
+  the previous kind (complete genes, scores only; 2026-10-26)
 - ``check-updates`` — compare covariate sources to their recorded
   state
 - ``download-gtex`` — fetch the GTEx GCT into the user cache
@@ -206,6 +211,45 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     p = sub.add_parser(
+        "pca-basis",
+        help="build the published decomposition over every gene, "
+        "with its basis (releases of 2026-11-19 on)",
+    )
+    _add_project_arg(p)
+    _add_data_dir_arg(p)
+    p.add_argument(
+        "--generic-dir",
+        required=True,
+        help="GENERIC's project data directory",
+    )
+    p.add_argument(
+        "--genes",
+        default=None,
+        help="the gene set: a parquet whose index is the genes (a "
+        "record's pca_genes.parquet reproduces its gene set) or a text "
+        "file with one identifier per line; default the matrix's genes",
+    )
+    p.add_argument(
+        "--min-components",
+        type=int,
+        default=None,
+        help="never keep fewer components (a record's "
+        "fitted_n_components)",
+    )
+    p.add_argument(
+        "--variance-threshold",
+        type=float,
+        default=None,
+        help="cumulative explained variance to reach (default 0.99)",
+    )
+    p.add_argument(
+        "--out",
+        default=None,
+        help="output directory (default "
+        "<data-dir>/covariate_matrices/pca_basis)",
+    )
+
+    p = sub.add_parser(
         "check-updates", help="compare sources to recorded state"
     )
     p.add_argument(
@@ -287,6 +331,41 @@ def main(argv: list[str] | None = None) -> int:
                 f"cov_matrix_{name}: {shape[0]} genes x "
                 f"{shape[1]} columns"
             )
+        return 0
+
+    if args.command == "pca-basis":
+        from .paths import project_paths
+        from .pca_artifact import DEFAULT_VARIANCE_THRESHOLD
+        from .pca_basis import (
+            build_combined_component_basis,
+            save_component_basis,
+        )
+
+        basis = build_combined_component_basis(
+            args.project,
+            args.data_dir,
+            args.generic_dir,
+            genes=args.genes,
+            variance_threshold=(
+                args.variance_threshold or DEFAULT_VARIANCE_THRESHOLD
+            ),
+            min_components=args.min_components,
+        )
+        out = (
+            Path(args.out)
+            if args.out is not None
+            else project_paths(args.data_dir).matrices_dir
+            / "pca_basis"
+        )
+        save_component_basis(basis, out, project=args.project)
+        m = basis["manifest"]
+        print(
+            f"{args.project}: {m['n_components_selected']} components "
+            f"of {m['columns_in_pca']} columns over {m['n_genes']} genes "
+            f"({m['n_genes_incomplete']} incomplete) at "
+            f"{m['cumulative_variance_at_selection']:.2%} variance; "
+            f"written to {out}"
+        )
         return 0
 
     if args.command == "pca-artifact":

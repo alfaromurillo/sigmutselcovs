@@ -154,3 +154,63 @@ def test_pca_artifact_needs_generic_dir_unless_own_only(tmp_path):
     )
     assert args.generic_dir.endswith("GENERIC")
     assert args.variance_threshold == 0.95
+
+
+def test_pca_basis_builds_saves_and_reports(
+    tmp_path, monkeypatch, capsys
+):
+    from sigmutselcovs import pca_basis
+
+    seen = {}
+
+    def fake_build(project, data_dir, generic_dir, **kwargs):
+        seen.update(
+            project=project, generic_dir=generic_dir, **kwargs
+        )
+        return {
+            "manifest": {
+                "n_components_selected": 3,
+                "columns_in_pca": 7,
+                "n_genes": 10,
+                "n_genes_incomplete": 2,
+                "cumulative_variance_at_selection": 0.995,
+            }
+        }
+
+    def fake_save(basis, out, project=None):
+        seen.update(out=out, saved_project=project)
+
+    monkeypatch.setattr(
+        pca_basis, "build_combined_component_basis", fake_build
+    )
+    monkeypatch.setattr(pca_basis, "save_component_basis", fake_save)
+    rc = main(
+        [
+            "pca-basis",
+            "CHOL",
+            "--data-dir",
+            str(tmp_path / "chol"),
+            "--generic-dir",
+            str(tmp_path / "generic"),
+            "--genes",
+            "genes.parquet",
+            "--min-components",
+            "110",
+        ]
+    )
+    assert rc == 0
+    assert seen["genes"] == "genes.parquet"
+    assert seen["min_components"] == 110
+    assert seen["variance_threshold"] == 0.99
+    assert seen["out"] == (
+        tmp_path / "chol" / "covariate_matrices" / "pca_basis"
+    )
+    assert seen["saved_project"] == "CHOL"
+    assert "3 components of 7 columns over 10 genes" in (
+        capsys.readouterr().out
+    )
+
+
+def test_pca_basis_needs_generic_dir(tmp_path):
+    with pytest.raises(SystemExit):
+        main(["pca-basis", "CHOL", "--data-dir", str(tmp_path)])
