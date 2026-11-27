@@ -36,9 +36,11 @@ cd sigmutselcovs
 pip install -e ".[dev]"
 ```
 
-No separate sigmutsel install needed — this package has no
-dependency on it. `gdcfetch` is on PyPI, so it installs normally as
-part of the command above.
+Fetching, building and validating matrices need nothing else.
+Rebuilding the published components (`sigmutselcovs pca-basis`,
+`build_component_basis`; or the older `pca-artifact`) also needs [sigmutsel](https://github.com/alfaromurillo/sigmutsel),
+which it imports only then; `gdcfetch` is on PyPI and installs with
+the package.
 
 ## Quick start: download pre-built matrices
 
@@ -77,7 +79,40 @@ sigmutselcovs pca-artifact COAD --data-dir data/COAD --own-only  # the old kind
 
 or from Python, `build_combined_pca_artifact("COAD", "data/COAD",
 "data/GENERIC")` followed by `save_pca_artifact`. These rebuild the kind
-published on 2026-10-26, over the genes with complete covariates.
+published on 2026-10-26, over the genes with complete covariates; for
+the current release use `pca-basis` (below).
+
+**Rebuilding the published components.** `sigmutselcovs pca-basis`
+builds the decomposition of the 2026-11-19 release, with its basis,
+from the cohort's and `GENERIC`'s data (after `download` and `build`
+for both). Pass the record's gene list, since the release decomposes
+the genes of the rate model's gene universe, some of which have no
+covariate at all, and the number of components the model was fitted
+with (`fitted_n_components` in its `pca_manifest.json`), which the
+release never goes below:
+
+```python
+from sigmutselcovs import fetch_covariate_artifacts
+
+files = fetch_covariate_artifacts(
+    "COAD", artifacts=("pca_genes", "pca_manifest"), dest="coad_record")
+```
+
+```bash
+sigmutselcovs pca-basis COAD --data-dir data/COAD --generic-dir data/GENERIC \
+    --genes coad_record/pca_genes.parquet --min-components 150 --out coad_basis
+```
+
+It writes the record's files (`cov_matrix_pca.parquet`,
+`pca_loadings.parquet`, `pca_columns.parquet`, `pca_genes.parquet`,
+`pca_indicators.parquet`, `pca_manifest.json`). Without `--genes` the
+gene set is the matrix's own. From Python:
+`build_combined_component_basis("COAD", "data/COAD", "data/GENERIC",
+genes=..., min_components=150)`, or `build_component_basis(matrix)` on
+any matrix, then `save_component_basis`; `load_component_basis(dir)`
+reads the files back. The decomposition is sigmutsel's own
+(`run_pca_on_covariates`, exact SVD), so it equals the covariate
+model's under `incomplete="impute"`.
 
 **The basis, and new genes.** Since the 2026-11-19 release a record's
 `cov_matrix_pca.parquet` is the exact decomposition (full SVD) of the
@@ -103,7 +138,9 @@ records' `cov_matrix_columns.csv` (the cohort's and `GENERIC`'s). A
 gene's scores are `((x - center) / scale - pca_mean) @ loadings.T`, its
 missing values 0 after standardizing; the result also holds the
 record's missing-block indicators (`miss_<block>`), which a covariate
-model fits beside the components. `fetch_covariate_artifacts(project,
+model fits beside the components. A basis you built yourself works the
+same way: `project_genes("COAD", rows, basis=build_component_basis(...))`
+or `basis=load_component_basis("coad_basis")`. `fetch_covariate_artifacts(project,
 artifacts=("pca_loadings", "pca_columns", "pca_genes",
 "pca_indicators", "pca_manifest"))` downloads the files themselves.
 
@@ -171,6 +208,7 @@ console command (`download`, `build`, `validate`, `fetch`,
 | `validate_covariates(project, data_dir)` | Run data-sanity (NaN fractions, value ranges, column counts) and biological-plausibility (expression vs. replication timing, histone-mark direction, a housekeeping-gene panel) checks; returns a DataFrame of pass/warn/fail results. |
 | `fetch_covariate_matrix(project, which="pca")` | Download a pre-built matrix from Zenodo instead of running download + build locally. Raises `CovariateArtifactsUnavailable` (a `FileNotFoundError`) with the equivalent download/build commands when nothing is published yet. |
 | `fetch_covariate_matrix(project, "full", columns=[...], blocks=[...])` | Read only some columns of the full matrix, by name or by block (`gtex`, `expression`, `replication_timing`, `atac`, `chromatin`), through HTTP range requests: a few MB instead of the whole ~0.5-1 GB file. |
+| `build_component_basis(matrix, *, genes=None, min_components=None)` | The published kind of decomposition (releases of 2026-11-19 on): the exact PCA over every gene, missing values mean-imputed, with loadings, centres, scales, genes and missing-block indicators. `build_combined_component_basis` builds it from a cohort's data, `save_component_basis` / `load_component_basis` write and read the record's files; the command is `sigmutselcovs pca-basis`. |
 | `project_genes(project, rows, *, n_components=None)` | Place genes in a record's published components (releases of 2026-11-19 on): scores from the published loadings, centres and scales, plus the record's missing-block indicators. `fetch_component_basis` downloads the basis once; `project_onto_components` is the same computation on basis tables already in hand. |
 | `check_updates()` | Compare each external source (GTEx, GDC, ENCODE, Roadmap, GEO) against its last-known state; run every few months to catch upstream data releases. |
 

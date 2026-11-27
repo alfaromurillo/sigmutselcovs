@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `sigmutselcovs pca-basis`, the command that rebuilds the published
+  decomposition of the releases of 2026-11-19 on: the exact PCA (full
+  SVD, at full rank) of the combined matrix over every gene of a given
+  gene set, each missing value set to its column's mean before
+  standardizing, plus one indicator per covariate block a gene misses
+  (part of). It writes the record's files: scores, loadings
+  (float32), each column's centre, scale and block, the genes with
+  `complete`, the indicators and a manifest. `--genes` takes the
+  gene set (a record's `pca_genes.parquet` reproduces it) and
+  `--min-components` the number never to go below (a record's
+  `fitted_n_components`). New module `sigmutselcovs.pca_basis` with
+  `build_component_basis` (any matrix), `build_combined_component_basis`
+  (a cohort's data), `save_component_basis` and
+  `load_component_basis`; the result is a `basis` that `project_genes`
+  takes. The decomposition is sigmutsel's `run_pca_on_covariates`, so
+  it equals the covariate model's under `incomplete="impute"` (tested).
+  `pca-artifact` and `build_pca_artifact` keep building the
+  complete-gene kind of 2026-10-26.
 - The basis of the published components (records of 2026-11-19 on):
   `fetch_covariate_artifacts` downloads `pca_loadings`, `pca_columns`,
   `pca_genes`, `pca_indicators` and `pca_manifest`; new module
