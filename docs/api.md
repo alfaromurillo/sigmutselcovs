@@ -1751,3 +1751,238 @@ Examples
 ...     1234567, "hnsc_data/covariate_matrices",
 ...     os.environ["ZENODO_TOKEN"])
 ```
+
+## Other
+
+### `build_combined_component_basis` (`sigmutselcovs.pca_basis`)
+
+```python
+build_combined_component_basis(
+    project: str,
+    data_dir: str | pathlib.Path,
+    generic_dir: str | pathlib.Path,
+    genes: collections.abc.Sequence[str] | pandas.Index | str | pathlib.Path | None = None,
+    variance_threshold: float = 0.99,
+    min_components: int | None = None,
+    build_kwargs: dict | None = None,
+)
+```
+
+```text
+The published decomposition of a cohort, from its data.
+
+:func:`build_component_basis` of the cohort's joined matrix (its
+own covariates plus the ``GENERIC`` pool's, own tracks dropped;
+:func:`sigmutselcovs.build_combined_matrix`), with the blocks the
+build records.
+
+Parameters
+----------
+project : str
+    The cohort's study code, e.g. ``"CHOL"``.
+data_dir, generic_dir : str or Path
+    The cohort's and the ``GENERIC`` pool's data directories, both
+    downloaded (:func:`sigmutselcovs.download_covariates`).
+genes : sequence of str, pandas.Index, str or Path, optional
+    The gene set (:func:`build_component_basis`). To rebuild a
+    published record, pass its ``pca_genes.parquet``.
+variance_threshold : float, default 0.99
+    Cumulative explained variance to reach.
+min_components : int, optional
+    Never keep fewer components; a record states the number its
+    model was fitted with as ``fitted_n_components``.
+build_kwargs : dict, optional
+    Passed to both matrix builds
+    (:func:`sigmutselcovs.build_covariate_matrix`).
+
+Returns
+-------
+dict
+    :func:`build_component_basis`'s result; its manifest adds
+    ``project``, ``matrix`` (``"combined"``) and ``combined_from``.
+
+Examples
+--------
+Rebuild a record's decomposition from the same data (needs
+sigmutsel installed):
+
+>>> from sigmutselcovs import build_combined_component_basis
+>>> from sigmutselcovs import fetch_covariate_artifacts
+>>> published = fetch_covariate_artifacts(
+...     "CHOL", artifacts=("pca_genes", "pca_manifest"))
+>>> basis = build_combined_component_basis(
+...     "CHOL", "chol_data", "generic_data",
+...     genes=published["pca_genes"], min_components=110)
+>>> basis["scores"].shape
+```
+
+### `build_component_basis` (`sigmutselcovs.pca_basis`)
+
+```python
+build_component_basis(
+    matrix: pandas.DataFrame,
+    genes: collections.abc.Sequence[str] | pandas.Index | str | pathlib.Path | None = None,
+    column_blocks: collections.abc.Mapping[str, str] | pandas.Series | None = None,
+    variance_threshold: float = 0.99,
+    min_components: int | None = None,
+)
+```
+
+```text
+The exact PCA of a matrix over every gene, with its basis.
+
+Missing values are set to their column's mean, columns are
+standardized, and the decomposition is the exact SVD at full rank
+(module docstring); one indicator per block marks the genes that
+miss part of it.
+
+Parameters
+----------
+matrix : pandas.DataFrame
+    Genes x raw covariate columns, e.g. the joined matrix of
+    :func:`sigmutselcovs.build_combined_matrix`. Non-numeric columns
+    are ignored.
+genes : sequence of str, pandas.Index, str or Path, optional
+    The genes to decompose over, in order; default the matrix's
+    own. A gene absent from the matrix enters with every value
+    missing. A path names a parquet whose index is the genes (a
+    record's ``pca_genes.parquet`` reproduces its gene set) or a
+    text file with one identifier per line.
+column_blocks : mapping or pandas.Series, optional
+    Column -> covariate block, for the indicators. Default the
+    blocks the matrix's ``attrs["column_sources"]`` record
+    (:func:`sigmutselcovs.covariate_column_blocks`; a freshly built
+    matrix has them, one read back from parquet does not), or a
+    single block when there are none. Columns the mapping does not
+    name are block ``"other"``.
+variance_threshold : float, default 0.99
+    Keep the smallest number of components reaching this
+    cumulative explained-variance ratio. Must be in (0, 1).
+min_components : int, optional
+    Never keep fewer components than this (e.g. the number a
+    downstream model is fitted with), nor more than exist.
+
+Returns
+-------
+dict
+    - ``scores``: genes x kept components (``PC1``, ...);
+    - ``loadings``: kept components x analysed columns, float32
+      (the principal axes, in standardized units);
+    - ``columns``: per analysed column its ``center`` and ``scale``,
+      the decomposition's own centring ``pca_mean`` and its
+      ``block``;
+    - ``genes``: every gene, ``complete`` when it misses no
+      covariate;
+    - ``indicators``: genes x ``miss_<block>`` (0/1);
+    - ``column_blocks``: column -> block (Series);
+    - ``manifest``: how it was computed (``indicator_columns``,
+      ``explained_variance_ratio``, ``n_components_selected``, ...).
+
+    It is a valid ``basis`` for :func:`sigmutselcovs.project_genes`.
+
+Raises
+------
+ValueError
+    If ``variance_threshold`` is not in (0, 1) or no column is left
+    to analyse.
+
+Examples
+--------
+Needs sigmutsel installed.
+
+>>> import numpy as np, pandas as pd
+>>> from sigmutselcovs import build_component_basis
+>>> rng = np.random.default_rng(0)
+>>> m = pd.DataFrame(rng.normal(size=(50, 4)),
+...                  columns=["mrt", "gtex_a", "h3k4me3", "h3k27ac"])
+>>> m.iloc[0, 2] = np.nan
+>>> basis = build_component_basis(
+...     m, column_blocks={"mrt": "replication_timing",
+...                       "gtex_a": "gtex", "h3k4me3": "chromatin",
+...                       "h3k27ac": "chromatin"})
+>>> basis["manifest"]["indicator_columns"]
+['miss_chromatin']
+>>> int((~basis["genes"]["complete"]).sum())
+1
+```
+
+### `load_component_basis` (`sigmutselcovs.pca_basis`)
+
+```python
+load_component_basis(
+    directory: str | pathlib.Path,
+    column_blocks: collections.abc.Mapping[str, str] | pandas.Series | None = None,
+)
+```
+
+```text
+Read a component basis from a directory of its files.
+
+Parameters
+----------
+directory : str or Path
+    Written by :func:`save_component_basis`, or holding a record's
+    files (:func:`sigmutselcovs.fetch_covariate_artifacts`). Only
+    ``pca_loadings.parquet``, ``pca_columns.parquet`` and
+    ``pca_manifest.json`` are required; the scores, genes and
+    indicators are read when present.
+column_blocks : mapping or pandas.Series, optional
+    Column -> block, for the indicators of projected genes. Default
+    ``pca_columns.parquet``'s ``block`` column. A record's
+    ``pca_columns.parquet`` has none: use
+    :func:`sigmutselcovs.fetch_component_basis` for a record, or
+    pass its blocks here.
+
+Returns
+-------
+dict
+    The keys of :func:`build_component_basis` that were found; a
+    valid ``basis`` for :func:`sigmutselcovs.project_genes`.
+
+Examples
+--------
+>>> from sigmutselcovs import load_component_basis, project_genes
+>>> basis = load_component_basis("chol_basis")
+>>> scores = project_genes("CHOL", rows, basis=basis)
+```
+
+### `save_component_basis` (`sigmutselcovs.pca_basis`)
+
+```python
+save_component_basis(
+    basis: dict,
+    out_dir: str | pathlib.Path,
+    project: str | None = None,
+)
+```
+
+```text
+Write a component basis as a release publishes it.
+
+Parameters
+----------
+basis : dict
+    A :func:`build_component_basis` (or
+    :func:`build_combined_component_basis`) result.
+out_dir : str or Path
+    Directory to write into (created if needed). Existing files of
+    the same names are replaced.
+project : str, optional
+    Recorded in the manifest (``project``).
+
+Returns
+-------
+dict
+    File key (``scores``, ``loadings``, ``columns``, ``genes``,
+    ``indicators``, ``manifest``) -> path written: the files of
+    :data:`BASIS_FILES`.
+
+Examples
+--------
+>>> from sigmutselcovs import build_component_basis
+>>> from sigmutselcovs import save_component_basis
+>>> basis = build_component_basis(matrix)
+>>> files = save_component_basis(basis, "chol_basis", project="CHOL")
+>>> sorted(files)
+['columns', 'genes', 'indicators', 'loadings', 'manifest', 'scores']
+```
