@@ -1,10 +1,12 @@
 name: Publish to PyPI
 
-# No longer blocked on sigmutsel reaching PyPI first: this package
-# dropped its sigmutsel dependency 2026-08-13 (GENCODE GTFs are now
-# fetched/cached directly, see download.ensure_gencode_gtf, instead
-# of read from sigmutsel's bundled copy). Triggered by publishing a
-# GitHub release.
+# Triggered by publishing a GitHub release whose tag starts with v;
+# pushing a tag alone publishes nothing. Uploads with PyPI trusted
+# publishing (OIDC): PyPI trusts this repository's publish.yml in the
+# `pypi` environment, so no token or secret is stored anywhere.
+#
+# The version is static (pyproject.toml): bump it before tagging. The
+# release fails before uploading if the tag and the version differ.
 
 on:
   release:
@@ -16,6 +18,11 @@ jobs:
     # try to publish.
     if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/sigmutselcovs
+    permissions:
+      id-token: write
 
     steps:
     - uses: actions/checkout@v4
@@ -25,17 +32,19 @@ jobs:
       with:
         python-version: '3.12'
 
-    - name: Install dependencies
+    - name: Build package
       run: |
         python -m pip install --upgrade pip
         pip install build twine
+        python -m build
+        twine check --strict dist/*
 
-    - name: Build package
-      run: python -m build
+    - name: Check the version is the tag's
+      env:
+        TAG: ${{ github.event.release.tag_name }}
+      run: |
+        ls dist/
+        test -f "dist/sigmutselcovs-${TAG#v}.tar.gz"
 
     - name: Publish to PyPI
-      env:
-        TWINE_USERNAME: __token__
-        TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-      run: |
-        twine upload dist/*
+      uses: pypa/gh-action-pypi-publish@release/v1

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-08
+
+The first release on PyPI (`pip install sigmutselcovs`).
+
 ### Added
 - `sigmutselcovs pca-basis`, the command that rebuilds the published
   decomposition of the releases of 2026-11-19 on: the exact PCA (full
@@ -32,6 +36,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `sigmutselcovs.basis` with `project_genes` (place new genes in a
   record's components, with its missing-block indicators),
   `fetch_component_basis` and `project_onto_components`.
+
+## [0.2.0] - 2026-10-26
+
+Tag `v0.2.0` marks the commit the published covariate builds of
+2026-10-26 ran from (the Zenodo records of that date; every build
+manifest records `sigmutselcovs_version` 0.2.0). The version number
+was set on 2026-08-12, so the section below dated then belongs to it
+too. Not published on PyPI; 0.2.1 is the first release there.
+
+### Added
+- `build_combined_matrix(project, data_dir, generic_dir)`: a cohort's
+  own full matrix plus the `GENERIC` pool (`combine_with_generic`,
+  own tracks dropped), the matrix sigmutsel's covariate model is
+  fitted on; `build_combined_pca_artifact` reduces it to 99%
+  explained variance, the published artifact from the 2026-10-26
+  release on. The PCA manifest records which matrix was reduced
+  (`matrix`: `combined` or `own`) and the column counts.
+  `sigmutselcovs pca-artifact` rebuilds either kind.
 - `build_covariate_matrix` records the source block of every column
   of the full matrix in `full.attrs["column_sources"]` (the same
   sources as the column dictionary), and `combine_with_generic`
@@ -74,7 +96,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The defaults are unchanged: default builds are bit for bit the
   same.
 
-## [0.2.0] - 2026-08-12
+## 0.2.0, as first set (2026-08-12)
 
 ### Added
 - Generalization from COAD-only to any registered TCGA cancer
