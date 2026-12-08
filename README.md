@@ -28,6 +28,18 @@ and downloads the source data needed to build them.
 
 ## Installation
 
+Python 3.12 or later:
+
+```bash
+pip install sigmutselcovs
+```
+
+Fetching, building and validating matrices need nothing else.
+Rebuilding the published components (`sigmutselcovs pca-basis`,
+`build_component_basis`; or the older `pca-artifact`) also needs
+[sigmutsel](https://github.com/alfaromurillo/sigmutsel), which it
+imports only then; `pip install "sigmutselcovs[pca]"` installs both.
+
 ### From source (development)
 
 ```bash
@@ -35,12 +47,6 @@ git clone https://github.com/alfaromurillo/sigmutselcovs.git
 cd sigmutselcovs
 pip install -e ".[dev]"
 ```
-
-Fetching, building and validating matrices need nothing else.
-Rebuilding the published components (`sigmutselcovs pca-basis`,
-`build_component_basis`; or the older `pca-artifact`) also needs [sigmutsel](https://github.com/alfaromurillo/sigmutsel),
-which it imports only then; `gdcfetch` is on PyPI and installs with
-the package.
 
 ## Quick start: download pre-built matrices
 
