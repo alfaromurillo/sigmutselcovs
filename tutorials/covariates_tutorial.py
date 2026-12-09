@@ -38,7 +38,7 @@
 #    can go silently wrong.
 #
 # **Prerequisites.** Python 3.12 with
-# `pip install git+https://github.com/alfaromurillo/sigmutselcovs`,
+# `pip install sigmutselcovs`,
 # about 1 GB of disk, an internet connection. Part 5 also needs R
 # (4.3 or later) with `dndscv` installed
 # (`remotes::install_github("im3sanger/dndscv")`). No prior
